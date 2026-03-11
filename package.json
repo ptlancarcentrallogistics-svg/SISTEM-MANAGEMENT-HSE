@@ -1,0 +1,28 @@
+{
+  "name": "hse-excellence-system",
+  "version": "1.0.0",
+  "description": "HSE Excellence System - Manajemen HSE, SDM, dan Logistik untuk PT Lancar Central Logistics",
+  "main": "index.html",
+  "scripts": {
+    "start": "http-server -p 8000 -c-1",
+    "dev": "http-server -p 8000 -c-1 -o",
+    "build": "echo 'No build required for this static app'"
+  },
+  "keywords": [
+    "HSE",
+    "Health",
+    "Safety",
+    "Environment",
+    "Logistik",
+    "Management",
+    "PT Lancar Central Logistics"
+  ],
+  "author": "PT Lancar Central Logistics",
+  "license": "MIT",
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}

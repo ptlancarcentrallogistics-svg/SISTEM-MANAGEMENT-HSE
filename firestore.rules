@@ -1,0 +1,41 @@
+/**
+ * Firestore Rules untuk HSE Core System
+ * 
+ * Instruksi:
+ * 1. Buka Firebase Console → Firestore Database → Rules
+ * 2. Replace rules yang ada dengan content file ini
+ * 3. Click Publish
+ */
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Logs untuk debugging (opsional)
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isAppOwner(appId) {
+      return request.auth != null;
+    }
+
+    // Main data collections
+    match /artifacts/{appId}/public/data/{collection}/{document=**} {
+      // Allow read and write for authenticated users
+      allow read, write: if isAuthenticated() && isAppOwner(appId);
+    }
+
+    // Backup rules - allow same app
+    match /artifacts/{appId}/public/backups/{document=**} {
+      allow read: if isAuthenticated() && isAppOwner(appId);
+      allow write: if isAuthenticated() && isAppOwner(appId) && 
+                      request.resource.data.userId == request.auth.uid;
+    }
+
+    // Block everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

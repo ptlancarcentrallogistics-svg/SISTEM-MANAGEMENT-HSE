@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HSE Excellence System - Management System</title>
+    
+    <!-- PWA Primary Meta Tags -->
+    <meta name="theme-color" content="#0f172a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="HSE Core">
+    
+    <!-- Link Manifest -->
+    <link rel="manifest" id="pwa-manifest">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/1063/1063200.png">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.01em; }
+        
+        #pwa-install-banner {
+            display: none;
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 9999;
+            animation: slideUp 0.5s ease-out;
+        }
+
+        .active-link { background-color: #2563eb; color: white; box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.2); }
+        .nav-btn { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; }
+        
+        aside::-webkit-scrollbar { width: 4px; }
+        aside::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+        
+        .glass-card { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); border: 1px solid #e2e8f0; }
+        
+        .form-control {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background-color: #f8fafc;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 0.875rem;
+            color: #1e293b;
+            transition: all 0.2s;
+        }
+        .form-control:focus {
+            background-color: #ffffff;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+            outline: none;
+        }
+        .form-label {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #475569;
+            margin-bottom: 0.4rem;
+            margin-left: 0.1rem;
+        }
+        
+        .btn-primary {
+            background: #0f172a;
+            color: white;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        .btn-primary:hover { background: #1e293b; transform: translateY(-1px); }
+
+        .btn-outline {
+            background: transparent;
+            border: 1.5px solid #e2e8f0;
+            color: #475569;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-success {
+            background: #166534;
+            color: white;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-slide-up { animation: slideUp 0.4s ease-out forwards; }
+
+        .badge {
+            padding: 2px 8px;
+            border-radius: 99px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .badge-pending { background: #fef3c7; color: #92400e; }
+        .badge-success { background: #dcfce7; color: #166534; }
+        .badge-danger { background: #fee2e2; color: #991b1b; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+
+<!-- PWA Install Banner -->
+<div id="pwa-install-banner" class="bg-white p-5 rounded-2xl shadow-2xl border border-slate-200 flex items-center gap-4 max-w-sm">
+    <div class="bg-blue-600 p-3 rounded-xl">
+        <i data-lucide="download" class="text-white w-6 h-6"></i>
+    </div>
+    <div class="flex-1">
+        <p class="text-sm font-bold text-slate-900">Pasang Aplikasi?</p>
+        <p class="text-xs text-slate-500">Akses sistem lebih cepat dari layar utama Anda.</p>
+    </div>
+    <button id="btn-pwa-install" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-blue-700">Install</button>
+    <button onclick="document.getElementById('pwa-install-banner').remove()" class="text-slate-400 p-1"><i data-lucide="x" class="w-4 h-4"></i></button>
+</div>
+
+<div id="loading-screen" class="fixed inset-0 bg-white z-[9999] flex flex-col items-center justify-center">
+    <div class="w-10 h-10 border-4 border-slate-200 border-t-blue-600 rounded-full animate-spin"></div>
+    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-[0.3em] mt-6">Sistem Sedang Memuat</p>
+    <p id="loading-error" class="hidden text-red-500 text-[10px] mt-4 font-bold">Gagal menghubungkan ke server.</p>
+</div>
+
+<div id="app" class="flex min-h-screen opacity-0 transition-opacity duration-700">
+    <!-- SIDEBAR -->
+    <aside class="w-72 bg-slate-950 text-slate-400 flex flex-col flex-shrink-0 sticky top-0 h-screen z-50 overflow-y-auto">
+        <div class="p-8 sticky top-0 bg-slate-950 z-10">
+            <h1 class="text-xl font-extrabold flex items-center gap-3 text-white">
+                <div class="bg-blue-600 p-2 rounded-lg"><i data-lucide="shield-check" class="w-5 h-5 text-white"></i></div>
+                <span class="tracking-tighter uppercase italic">HSE<span class="text-blue-500 font-black">Core</span></span>
+            </h1>
+        </div>
+        
+        <nav class="flex-1 px-4 pb-8 space-y-1">
+            <button onclick="switchTab('dashboard')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold active-link" id="btn-dashboard">
+                <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+            </button>
+
+            <div class="pt-6 pb-2 px-4 text-[10px] font-black text-slate-600 uppercase tracking-widest">SDM & Personalia</div>
+            <button onclick="switchTab('leave-request')" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm hover:text-white" id="btn-leave-request">
+                <i data-lucide="calendar-off" class="w-4 h-4"></i> Ijin Libur / Cuti
+            </button>
+            <button onclick="switchTab('recruitment')" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm hover:text-white" id="btn-recruitment">
+                <i data-lucide="user-plus" class="w-4 h-4"></i> Rekrutmen Driver
+            </button>
+
+            <div class="pt-6 pb-2 px-4 text-[10px] font-black text-slate-600 uppercase tracking-widest">Operasional</div>
+            <button onclick="switchTab('fleet-docs')" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm hover:text-white" id="btn-fleet-docs">
+                <i data-lucide="truck" class="w-4 h-4"></i> Driver & Kendaraan
+            </button>
+            <button onclick="switchTab('safety-patrol')" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm hover:text-white" id="btn-safety-patrol">
+                <i data-lucide="scan-eye" class="w-4 h-4"></i> Safety Patrol
+            </button>
+            <button onclick="switchTab('incident')" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm hover:text-white" id="btn-incident">
+                <i data-lucide="alert-triangle" class="w-4 h-4"></i> Laporan Insiden
+            </button>
+            <button onclick="switchTab('audit-apar')" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm hover:text-white" id="btn-audit-apar">
+                <i data-lucide="flame-kindling" class="w-4 h-4"></i> Inspeksi APAR
+            </button>
+            <button onclick="switchTab('uks')" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm hover:text-white" id="btn-uks">
+                <i data-lucide="heart-pulse" class="w-4 h-4"></i> Rekam Medis UKS
+            </button>
+
+            <div class="pt-6 pb-2 px-4 text-[10px] font-black text-slate-600 uppercase tracking-widest">Inventory Logistik</div>
+            <button onclick="switchTab('logistik')" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm hover:text-white" id="btn-logistik">
+                <i data-lucide="repeat" class="w-4 h-4"></i> Keluar Masuk Barang
+            </button>
+            <button onclick="switchTab('stok-p3k')" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm hover:text-white" id="btn-stok-p3k">
+                <i data-lucide="cross" class="w-4 h-4"></i> Stok P3K
+            </button>
+            <button onclick="switchTab('stok-safety')" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm hover:text-white" id="btn-stok-safety">
+                <i data-lucide="hard-hat" class="w-4 h-4"></i> Stok APD
+            </button>
+            <button onclick="switchTab('stok-umum')" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm hover:text-white" id="btn-stok-umum">
+                <i data-lucide="package" class="w-4 h-4"></i> Stok Umum
+            </button>
+
+            <div class="pt-6 pb-2 px-4 text-[10px] font-black text-slate-600 uppercase tracking-widest">Logistik Customer</div>
+            <button onclick="switchTab('customer-items')" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm hover:text-white" id="btn-customer-items">
+                <i data-lucide="truck-delivery" class="w-4 h-4"></i> Retur & Klaim
+            </button>
+        </nav>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="flex-1 overflow-y-auto">
+        <header class="h-20 bg-white border-b border-slate-200 flex items-center justify-between px-10 sticky top-0 z-40">
+            <div class="flex flex-col">
+                <h2 id="header-title" class="text-xl font-bold text-slate-900 tracking-tight leading-none">Dashboard</h2>
+                <span id="header-subtitle" class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1.5">Ringkasan Sistem</span>
+            </div>
+            <div class="flex items-center gap-6">
+                <div class="text-right hidden sm:block">
+                    <p id="live-time" class="text-sm font-bold text-slate-800">00:00:00</p>
+                    <p class="text-[9px] font-bold text-blue-600 uppercase tracking-tighter">Realtime Tracking</p>
+                </div>
+                <div class="h-10 w-[1px] bg-slate-200"></div>
+                <div id="db-status" class="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-full border border-slate-200">
+                    <div id="db-indicator" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></div>
+                    <span id="db-text" class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Connecting</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="p-10 max-w-7xl mx-auto">
+            <div id="content-area"></div>
+        </div>
+    </main>
+</div>
+
+<!-- UNIVERSAL MODAL -->
+<div id="modal-overlay" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm hidden z-[100] items-center justify-center p-4">
+    <div id="modal-container" class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden scale-95 opacity-0 transition-all duration-300"></div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="fixed bottom-8 left-1/2 -translate-x-1/2 px-6 py-3 bg-slate-900 text-white text-xs font-bold rounded-full shadow-xl opacity-0 transition-all duration-300 pointer-events-none z-[200] translate-y-4">Operasi Berhasil</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, addDoc, updateDoc, doc, onSnapshot, serverTimestamp, query } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyCu2Xb6RO81TYBWqD-qRGcjtkLCQdERixw",
+        authDomain: "hse-sistem.firebaseapp.com",
+        databaseURL: "https://hse-sistem-default-rtdb.firebaseio.com",
+        projectId: "hse-sistem",
+        storageBucket: "hse-sistem.firebasestorage.app",
+        messagingSenderId: "355229661287",
+        appId: "1:355229661287:web:6f1b93d2e66be984513cc2",
+        measurementId: "G-ENWYDL16J6"
+    };
+
+    // GANTI INI DENGAN URL DEPLOY GOOGLE APPS SCRIPT ANDA
+    const SCRIPT_URL = ''; 
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'hse-core-final';
+
+    // Global State
+    window.activeTab = 'dashboard';
+    window.database = {
+        safetyPatrol: [], incidents: [], auditApar: [], logistik: [], 
+        masterBarang: [], customerItems: [], uks: [],
+        fleetDrivers: [], fleetVehicles: [], leaveRequests: [],
+        driverRecruitment: []
+    };
+
+    // PWA Logic Setup
+    const manifest = {
+        "name": "HSE Excellence System Core",
+        "short_name": "HSE Core",
+        "start_url": ".",
+        "display": "standalone",
+        "background_color": "#0f172a",
+        "theme_color": "#0f172a",
+        "icons": [{ "src": "https://cdn-icons-png.flaticon.com/512/1063/1063200.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }]
+    };
+    const blob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
+    const manifestUrl = URL.createObjectURL(blob);
+    document.getElementById('pwa-manifest').setAttribute('href', manifestUrl);
+
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        document.getElementById('pwa-install-banner').style.display = 'flex';
+    });
+
+    const FORMS = {
+        'recruitment': { title: 'Data Rekrutmen Driver', col: 'driverRecruitment', fields: [
+            { id: 'date', label: 'Tanggal Daftar', type: 'date' },
+            { id: 'name', label: 'Nama Calon Driver', type: 'text' },
+            { id: 'phone', label: 'No. WhatsApp', type: 'text' },
+            { id: 'address', label: 'Alamat Tinggal', type: 'textarea' },
+            { id: 'sim', label: 'SIM', type: 'select', options: ['A', 'B1 Umum', 'B2 Umum'] },
+            { id: 'experience', label: 'Pengalaman (Tahun)', type: 'number' },
+            { id: 'reference', label: 'Referensi (Opsional)', type: 'text' },
+            { id: 'status', label: 'Status Seleksi', type: 'select', options: ['Applied', 'Interview', 'Test Drive', 'Medical Checkup', 'Accepted', 'Rejected'] },
+            { id: 'notes', label: 'Keterangan', type: 'textarea' }
+        ]},
+        'uks': { title: 'Rekam Medis UKS', col: 'uks', fields: [
+            { id: 'date', label: 'Waktu Kunjungan', type: 'datetime-local' },
+            { id: 'name', label: 'Nama Karyawan', type: 'text' },
+            { id: 'dept', label: 'Departemen', type: 'select', options: ['Produksi', 'Logistik', 'Office', 'Driver', 'Workshop'] },
+            { id: 'category', label: 'Kategori Penyakit', type: 'select', options: ['Ringan', 'Kecelakaan Kerja', 'Darurat'] },
+            { id: 'temp', label: 'Suhu (°C)', type: 'text' },
+            { id: 'bp', label: 'Tekanan Darah', type: 'text' },
+            { id: 'spo2', label: 'SPO2 (%)', type: 'text' },
+            { id: 'complaint', label: 'Keluhan', type: 'textarea' },
+            { id: 'rest_status', label: 'Rekomendasi', type: 'select', options: ['Bekerja Kembali', 'Istirahat', 'Ijin Pulang', 'Rujuk RS'] }
+        ]},
+        'leave-request': { title: 'Pengajuan Cuti/Ijin', col: 'leaveRequests', fields: [
+            { id: 'employee_name', label: 'Nama Karyawan', type: 'text' },
+            { id: 'reason_type', label: 'Jenis Ijin', type: 'select', options: ['Cuti Tahunan', 'Sakit', 'Ijin Khusus', 'Ijin Pulang Cepat'] },
+            { id: 'start_date', label: 'Mulai Tanggal', type: 'date' },
+            { id: 'est_arrival', label: 'Estimasi Hadir', type: 'date' },
+            { id: 'act_arrival', label: 'Aktual Hadir', type: 'date' },
+            { id: 'status', label: 'Status', type: 'select', options: ['Pending', 'Approved', 'Rejected'] }
+        ]},
+        'fleet-driver': { title: 'Driver', col: 'fleetDrivers', fields: [
+            { id: 'name', label: 'Nama Lengkap', type: 'text' },
+            { id: 'sim_type', label: 'Golongan SIM', type: 'select', options: ['A', 'B1 Umum', 'B2 Umum'] },
+            { id: 'sim_expiry', label: 'Masa Berlaku SIM', type: 'date' }
+        ]},
+        'fleet-vehicle': { title: 'Kendaraan', col: 'fleetVehicles', fields: [
+            { id: 'plate', label: 'Plat Nomor', type: 'text' },
+            { id: 'model', label: 'Tipe Unit', type: 'text' },
+            { id: 'stnk_expiry', label: 'Masa STNK', type: 'date' },
+            { id: 'tax_expiry', label: 'Masa Pajak', type: 'date' },
+            { id: 'kir_expiry', label: 'Masa KIR', type: 'date' }
+        ]},
+        'logistik': { title: 'Transaksi Barang', col: 'logistik', fields: [
+            { id: 'date', label: 'Tanggal', type: 'date' },
+            { id: 'type', label: 'Tipe', type: 'select', options: ['Masuk', 'Keluar'], trigger: 'handleLogistikType' },
+            { id: 'category', label: 'Kategori', type: 'select', options: ['P3K', 'APD', 'Umum'], trigger: 'loadItems' },
+            { id: 'item', label: 'Barang', type: 'select', options: [] },
+            { id: 'qty', label: 'Jumlah', type: 'number' },
+            { id: 'recipient', label: 'Penerima (Jika Keluar)', type: 'text' }
+        ]},
+        'master-barang': { title: 'Master Barang', col: 'masterBarang', fields: [
+            { id: 'category', label: 'Kategori', type: 'select', options: ['P3K', 'APD', 'Umum'] },
+            { id: 'name', label: 'Nama Barang', type: 'text' },
+            { id: 'unit', label: 'Satuan', type: 'select', options: ['Pcs', 'Box', 'Set', 'Unit', 'Roll', 'Pasang'] }
+        ]},
+        'safety-patrol': { title: 'Safety Patrol', col: 'safetyPatrol', fields: [
+            { id: 'date', label: 'Tanggal', type: 'date' },
+            { id: 'area', label: 'Lokasi', type: 'text' },
+            { id: 'findings', label: 'Temuan', type: 'textarea' },
+            { id: 'status', label: 'Status', type: 'select', options: ['Open', 'In Progress', 'Closed'] }
+        ]},
+        'incident': { title: 'Laporan Insiden', col: 'incidents', fields: [
+            { id: 'date', label: 'Waktu Kejadian', type: 'datetime-local' },
+            { id: 'type', label: 'Jenis Insiden', type: 'select', options: ['Kecelakaan Kerja', 'Nearmiss', 'Kerusakan Aset', 'Pencurian', 'Lainnya'] },
+            { id: 'findings', label: 'Temuan Kejadian', type: 'textarea' },
+            { id: 'status', label: 'Status Investigasi', type: 'select', options: ['Pending', 'Investigating', 'Resolved'] }
+        ]},
+        'audit-apar': { title: 'Inspeksi APAR', col: 'auditApar', fields: [
+            { id: 'code', label: 'Kode APAR', type: 'text' },
+            { id: 'location', label: 'Lokasi', type: 'text' },
+            { id: 'status', label: 'Kondisi', type: 'select', options: ['Good', 'Expired', 'Pressure Low', 'No Tag'] }
+        ]},
+        'customer-items': { title: 'Retur Customer', col: 'customerItems', fields: [
+            { id: 'cust', label: 'Customer', type: 'text' },
+            { id: 'item', label: 'Nama Barang', type: 'text' },
+            { id: 'qty', label: 'Jumlah', type: 'number' },
+            { id: 'unit', label: 'Satuan', type: 'text' },
+            { id: 'status', label: 'Kondisi', type: 'select', options: ['Damage', 'Loss', 'Return', 'Klaim'] },
+            { id: 'notes', label: 'Keterangan', type: 'textarea' }
+        ]}
+    };
+
+    const init = async () => {
+        const initAuth = async () => {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (authError) {
+                try {
+                    await signInAnonymously(auth);
+                } catch (anonError) {
+                    document.getElementById('loading-error').classList.remove('hidden');
+                }
+            }
+        };
+
+        await initAuth();
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                updateStatus('Live Cloud', 'bg-emerald-500');
+                setupListeners(user);
+                hideLoading();
+            } else {
+                updateStatus('Offline', 'bg-rose-500');
+            }
+        });
+    };
+
+    const updateStatus = (text, colorClass) => {
+        const ind = document.getElementById('db-indicator');
+        const txt = document.getElementById('db-text');
+        if (ind) {
+            ind.className = `w-2 h-2 rounded-full ${colorClass}`;
+            ind.classList.remove('animate-pulse');
+        }
+        if (txt) txt.innerText = text;
+    };
+
+    const hideLoading = () => {
+        const loader = document.getElementById('loading-screen');
+        if(loader) {
+            loader.style.opacity = '0';
+            setTimeout(() => {
+                loader.style.display = 'none';
+                document.getElementById('app').classList.replace('opacity-0', 'opacity-100');
+                window.switchTab('dashboard');
+            }, 500);
+        }
+    };
+
+    const setupListeners = (user) => {
+        if (!user) return;
+        
+        Object.keys(window.database).forEach(key => {
+            try {
+                const q = query(collection(db, 'artifacts', appId, 'public', 'data', key));
+                onSnapshot(q, (snap) => {
+                    window.database[key] = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    window.render();
+                });
+            } catch (e) {
+                console.error(e);
+            }
+        });
+    };
+
+    window.switchTab = (tab) => {
+        window.activeTab = tab;
+        document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active-link'));
+        document.getElementById(`btn-${tab}`)?.classList.add('active-link');
+        
+        const titles = {
+            'dashboard': ['Dashboard', 'Ringkasan Sistem'],
+            'leave-request': ['Ijin Libur / Cuti', 'Manajemen Absensi'],
+            'recruitment': ['Rekrutmen Driver', 'Data Calon Tenaga Kerja'],
+            'fleet-docs': ['Driver & Kendaraan', 'Operasional Armada'],
+            'safety-patrol': ['Safety Patrol', 'HSE Monitoring'],
+            'incident': ['Laporan Insiden', 'Manajemen Kejadian'],
+            'audit-apar': ['Inspeksi APAR', 'Fire Safety'],
+            'uks': ['Rekam Medis UKS', 'Kesehatan Karyawan'],
+            'logistik': ['Transaksi Stok', 'Inventory Logistik'],
+            'stok-p3k': ['Stok P3K', 'Gudang Medis'],
+            'stok-safety': ['Stok APD', 'Gudang Safety'],
+            'stok-umum': ['Stok Umum', 'Gudang Umum'],
+            'customer-items': ['Retur & Klaim', 'Logistik Customer']
+        };
+        const [t, s] = titles[tab] || [tab.toUpperCase(), 'System Access'];
+        document.getElementById('header-title').innerText = t;
+        document.getElementById('header-subtitle').innerText = s;
+        window.render();
+    };
+
+    window.render = () => {
+        const area = document.getElementById('content-area');
+        if (!area) return;
+        area.innerHTML = '';
+
+        if (window.activeTab === 'dashboard') {
+            area.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-4 gap-6 animate-slide-up">
+                ${renderStat('Safety Open', (window.database.safetyPatrol || []).filter(x=>x.status!=='Closed').length, 'scan-eye', 'blue')}
+                ${renderStat('Kandidat Driver', (window.database.driverRecruitment || []).filter(x=>x.status==='Applied').length, 'user-plus', 'purple')}
+                ${renderStat('Driver Aktif', (window.database.fleetDrivers || []).length, 'users', 'amber')}
+                ${renderStat('Pasien UKS', (window.database.uks || []).length, 'heart-pulse', 'emerald')}
+            </div>`;
+        } else if (window.activeTab === 'fleet-docs') {
+            area.innerHTML = `
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 animate-slide-up">
+                    <div>
+                        <div class="flex justify-between mb-4 items-center">
+                            <h3 class="font-bold text-slate-800">Database Driver</h3>
+                            <button onclick="window.openForm('fleet-driver')" class="btn-primary px-4 py-1.5 rounded-lg text-xs">Tambah</button>
+                        </div>
+                        <div class="glass-card rounded-xl overflow-hidden shadow-sm">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50 border-b"><tr><th class="p-3">Nama</th><th class="p-3">Berlaku SIM</th><th class="p-3 text-right">Aksi</th></tr></thead>
+                                <tbody>${window.database.fleetDrivers.map(d=>`<tr class="border-b hover:bg-slate-50">
+                                    <td class="p-3 font-semibold">${d.name}</td><td class="p-3">${d.sim_expiry || '-'}</td>
+                                    <td class="p-3 text-right"><button onclick="window.openForm('fleet-driver', '${d.id}')" class="text-blue-600"><i data-lucide="edit-2" class="w-3.5 h-3.5"></i></button></td>
+                                </tr>`).join('') || '<tr><td colspan="3" class="p-6 text-center italic text-slate-400">Kosong</td></tr>'}</tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between mb-4 items-center">
+                            <h3 class="font-bold text-slate-800">Database Unit</h3>
+                            <button onclick="window.openForm('fleet-vehicle')" class="btn-primary px-4 py-1.5 rounded-lg text-xs">Tambah</button>
+                        </div>
+                        <div class="glass-card rounded-xl overflow-hidden shadow-sm">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50 border-b"><tr><th class="p-3">Plat</th><th class="p-3">Unit</th><th class="p-3 text-right">Aksi</th></tr></thead>
+                                <tbody>${window.database.fleetVehicles.map(v=>`<tr class="border-b hover:bg-slate-50">
+                                    <td class="p-3 font-semibold">${v.plate}</td><td class="p-3">${v.model}</td>
+                                    <td class="p-3 text-right"><button onclick="window.openForm('fleet-vehicle', '${v.id}')" class="text-blue-600"><i data-lucide="edit-2" class="w-3.5 h-3.5"></i></button></td>
+                                </tr>`).join('') || '<tr><td colspan="3" class="p-6 text-center italic text-slate-400">Kosong</td></tr>'}</tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>`;
+        } else if (window.activeTab.startsWith('stok-')) {
+            const cat = window.activeTab === 'stok-p3k' ? 'P3K' : window.activeTab === 'stok-safety' ? 'APD' : 'Umum';
+            const items = (window.database.masterBarang || []).filter(m => m.category === cat).map(m => {
+                let qty = 0;
+                (window.database.logistik || []).filter(l => l.item === m.name).forEach(l => {
+                    qty += (l.type === 'Masuk' ? parseInt(l.qty || 0) : -parseInt(l.qty || 0));
+                });
+                return { ...m, qty };
+            });
+            area.innerHTML = `
+                <div class="flex justify-end mb-4">
+                    <button onclick="window.exportToSheet('${window.activeTab}', ${JSON.stringify(items).replace(/"/g, '&quot;')})" class="btn-success px-5 py-2 rounded-xl text-xs font-bold shadow-lg">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Ekspor ke Google Sheets
+                    </button>
+                </div>
+                <div class="glass-card rounded-2xl overflow-hidden animate-slide-up shadow-sm">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-50 border-b"><tr><th class="p-4">Nama Barang</th><th class="p-4 text-center">Stok</th><th class="p-4 text-center">Satuan</th><th class="p-4">Status</th></tr></thead>
+                        <tbody>${items.map(i => `<tr class="border-b"><td class="p-4 font-bold uppercase">${i.name}</td><td class="p-4 text-center font-black text-blue-600">${i.qty}</td><td class="p-4 text-center">${i.unit}</td><td class="p-4"><span class="badge ${i.qty <= 5 ? 'badge-danger' : 'badge-success'}">${i.qty <= 5 ? 'Low' : 'Safe'}</span></td></tr>`).join('') || '<tr><td colspan="4" class="p-10 text-center text-slate-400 italic">Belum ada data</td></tr>'}</tbody>
+                    </table>
+                </div>`;
+        } else {
+            const cfg = FORMS[window.activeTab];
+            if(!cfg) return;
+            const dataToExport = window.database[cfg.col] || [];
+            area.innerHTML = `<div class="animate-slide-up">
+                <div class="flex justify-between mb-4 items-center">
+                    <h3 class="font-bold text-slate-800">${cfg.title}</h3>
+                    <div class="flex gap-2">
+                        <button onclick="window.exportToSheet('${window.activeTab}', ${JSON.stringify(dataToExport).replace(/"/g, '&quot;')})" class="btn-success px-4 py-2 rounded-xl text-xs font-bold shadow-md">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Ekspor
+                        </button>
+                        ${window.activeTab==='logistik'?'<button onclick="window.openForm(\'master-barang\')" class="btn-outline px-4 py-2 rounded-xl text-xs font-bold">Master Barang</button>':''}
+                        <button onclick="window.openForm('${window.activeTab}')" class="btn-primary px-5 py-2 rounded-xl text-xs font-bold shadow-lg">Tambah Data</button>
+                    </div>
+                </div>
+                <div class="glass-card rounded-2xl overflow-hidden shadow-sm overflow-x-auto">
+                    <table class="w-full text-left text-xs min-w-[600px]">
+                        <thead class="bg-slate-50 border-b"><tr>${cfg.fields.map(f => `<th class="p-4 text-slate-500">${f.label}</th>`).join('')}<th class="p-4 text-right">Aksi</th></tr></thead>
+                        <tbody>${dataToExport.map(item => `<tr class="border-b hover:bg-slate-50">
+                            ${cfg.fields.map(f => {
+                                const val = item[f.id] || '-';
+                                if (f.id === 'status' && window.activeTab === 'recruitment') {
+                                    const colors = { 'Applied': 'badge-pending', 'Accepted': 'badge-success', 'Rejected': 'badge-danger', 'Interview': 'bg-blue-100 text-blue-700' };
+                                    return `<td class="p-4"><span class="badge ${colors[val] || 'bg-slate-100 text-slate-600'}">${val}</span></td>`;
+                                }
+                                return `<td class="p-4 ${f.type === 'textarea' || f.id === 'address' ? 'max-w-[120px] truncate' : ''}">${val}</td>`;
+                            }).join('')}
+                            <td class="p-4 text-right"><button onclick="window.openForm('${window.activeTab}', '${item.id}')" class="text-blue-600 hover:scale-110 transition-transform"><i data-lucide="edit-2" class="w-4 h-4"></i></button></td>
+                        </tr>`).join('') || '<tr><td colspan="25" class="p-10 text-center text-slate-400 italic">Data kosong</td></tr>'}</tbody>
+                    </table>
+                </div>
+            </div>`;
+        }
+        lucide.createIcons();
+    };
+
+    function renderStat(l, v, i, c) {
+        const colors = { blue: 'border-blue-500 bg-blue-50 text-blue-600', rose: 'border-rose-500 bg-rose-50 text-rose-600', amber: 'border-amber-500 bg-amber-50 text-amber-600', emerald: 'border-emerald-500 bg-emerald-50 text-emerald-600', purple: 'border-purple-500 bg-purple-50 text-purple-600' };
+        const cls = colors[c] || colors.blue;
+        return `<div class="glass-card p-6 rounded-2xl border-l-4 shadow-sm flex justify-between ${cls.split(' ')[0]}">
+            <div><p class="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">${l}</p><h3 class="text-2xl font-black mt-1">${v}</h3></div>
+            <div class="p-3 rounded-xl ${cls.split(' ').slice(1).join(' ')}"><i data-lucide="${i}" class="w-5 h-5"></i></div>
+        </div>`;
+    }
+
+    window.exportToSheet = async (category, data) => {
+        if (!SCRIPT_URL) {
+            return showToast("Konfigurasi SCRIPT_URL belum disetel.");
+        }
+        if (data.length === 0) return showToast("Tidak ada data untuk diekspor.");
+
+        showToast("Sedang mengekspor data...");
+        try {
+            const response = await fetch(SCRIPT_URL, {
+                method: 'POST',
+                mode: 'no-cors', // Catatan: mode no-cors tidak bisa membaca JSON response, tapi data terkirim
+                body: JSON.stringify({ category, data }),
+                headers: { 'Content-Type': 'application/json' }
+            });
+            showToast("Permintaan ekspor terkirim!");
+        } catch (err) {
+            console.error(err);
+            showToast("Gagal menghubungi Google Script.");
+        }
+    };
+
+    window.openForm = (type, editId = null) => {
+        const cfg = FORMS[type];
+        const editData = editId ? window.database[cfg.col].find(x => x.id === editId) : null;
+        const container = document.getElementById('modal-container');
+        container.innerHTML = `
+            <div class="p-6 border-b flex justify-between items-center bg-slate-50">
+                <h4 class="font-black text-slate-900 uppercase text-xs tracking-widest">${editId ? 'Edit' : 'Input'} ${cfg.title}</h4>
+                <button onclick="window.closeModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="active-form" class="p-8 space-y-4 max-h-[70vh] overflow-y-auto">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    ${cfg.fields.map(f => `<div><label class="form-label">${f.label}</label>
+                        ${f.type === 'select' ? `<select id="f-${f.id}" class="form-control" required ${f.trigger ? `onchange="window.${f.trigger}(this.value)"` : ''}>
+                            <option value="" disabled selected>Pilih...</option>
+                            ${f.options.map(o => `<option value="${o}" ${editData && editData[f.id] === o ? 'selected' : ''}>${o}</option>`).join('')}
+                        </select>` : f.type === 'textarea' ? `<textarea id="f-${f.id}" class="form-control" rows="3">${editData ? editData[f.id] : ''}</textarea>` : `<input type="${f.type}" id="f-${f.id}" class="form-control" value="${editData ? editData[f.id] : ''}" ${f.id === 'recipient' && type === 'logistik' && (!editData || editData.type !== 'Keluar') ? 'disabled' : ''}>`}
+                    </div>`).join('')}
+                </div>
+                <button type="submit" class="w-full btn-primary py-4 rounded-xl font-black uppercase text-xs mt-4">Simpan Perubahan</button>
+            </form>`;
+        
+        document.getElementById('modal-overlay').classList.replace('hidden', 'flex');
+        setTimeout(() => { 
+            container.classList.replace('scale-95', 'scale-100'); 
+            container.classList.replace('opacity-0', 'opacity-100'); 
+        }, 10);
+        lucide.createIcons();
+
+        if (type === 'logistik' && editData) {
+            window.loadItems(editData.category, editData.item);
+        }
+
+        document.getElementById('active-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const payload = { timestamp: serverTimestamp() };
+            cfg.fields.forEach(f => {
+                const el = document.getElementById(`f-${f.id}`);
+                if(el) payload[f.id] = el.value;
+            });
+            try {
+                if(editId) await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', cfg.col, editId), payload);
+                else await addDoc(collection(db, 'artifacts', appId, 'public', 'data', cfg.col), payload);
+                window.closeModal(); showToast("Data disimpan!");
+            } catch (err) { showToast("Gagal menyimpan data."); }
+        };
+    };
+
+    window.handleLogistikType = (type) => {
+        const recipientInput = document.getElementById('f-recipient');
+        if (recipientInput) {
+            recipientInput.disabled = (type !== 'Keluar');
+            if (type !== 'Keluar') recipientInput.value = '';
+        }
+    };
+
+    window.loadItems = (cat, selectedValue = null) => {
+        const itemDropdown = document.getElementById('f-item');
+        if(!itemDropdown) return;
+        const items = window.database.masterBarang.filter(m => m.category === cat);
+        itemDropdown.innerHTML = '<option value="" disabled selected>Pilih item...</option>' + items.map(i => `<option value="${i.name}" ${selectedValue === i.name ? 'selected' : ''}>${i.name}</option>`).join('');
+    };
+
+    window.closeModal = () => {
+        const overlay = document.getElementById('modal-overlay');
+        const container = document.getElementById('modal-container');
+        if(container) {
+            container.classList.replace('scale-100', 'scale-95'); 
+            container.classList.replace('opacity-100', 'opacity-0');
+        }
+        setTimeout(() => {
+            if(overlay) overlay.classList.replace('flex', 'hidden');
+        }, 300);
+    };
+
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        if(!t) return;
+        t.innerText = msg;
+        t.classList.replace('opacity-0', 'opacity-100'); t.classList.replace('translate-y-4', 'translate-y-0');
+        setTimeout(() => { t.classList.replace('opacity-100', 'opacity-0'); t.classList.replace('translate-y-0', 'translate-y-4'); }, 3000);
+    }
+
+    setInterval(() => {
+        const lt = document.getElementById('live-time');
+        if(lt) lt.innerText = new Date().toLocaleTimeString('id-ID', { hour12: false });
+    }, 1000);
+
+    init();
+
+    document.getElementById('btn-pwa-install').addEventListener('click', async () => {
+        if (deferredPrompt) {
+            deferredPrompt.prompt();
+            const { outcome } = await deferredPrompt.userChoice;
+            if (outcome === 'accepted') document.getElementById('pwa-install-banner').remove();
+            deferredPrompt = null;
+        }
+    });
+</script>
+</body>
+</html>
